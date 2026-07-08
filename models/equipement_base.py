@@ -10,7 +10,7 @@ l'équipement (si l'équipement est supprimé, ses incidents disparaissent avec 
 
 from __future__ import annotations
 from abc import ABC, abstractmethod
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import List
 import logging
 import re
@@ -101,8 +101,19 @@ class EquipementBase(ABC):
         logger.warning("Incident déclaré sur %s : %s (%s)", self.nom, description, severite.value)
         return incident
 
+    def prendre_en_charge_incident(self, incident_id: str) -> None:
+        """Marque un incident comme pris en charge (OUVERT -> EN_COURS)."""
+        incident = next((i for i in self._incidents if i.identifiant == incident_id), None)
+        if incident is None:
+            raise IncidentInvalideError(f"Aucun incident '{incident_id}' trouvé sur {self.nom}.")
+        incident.prendre_en_charge()
+        logger.info("Incident %s pris en charge sur %s", incident_id, self.nom)
+
     def resoudre_incident(self, incident_id: str) -> None:
-        """Marque un incident comme résolu et remet l'équipement en service si possible."""
+        """Marque un incident comme résolu et remet l'équipement en service si possible.
+
+        L'incident doit avoir été pris en charge au préalable (voir prendre_en_charge_incident).
+        """
         incident = next((i for i in self._incidents if i.identifiant == incident_id), None)
         if incident is None:
             raise IncidentInvalideError(f"Aucun incident '{incident_id}' trouvé sur {self.nom}.")
@@ -119,6 +130,28 @@ class EquipementBase(ABC):
     def nombre_incidents_periode(self, depuis: datetime, jusqua: datetime) -> int:
         """Compte les incidents déclarés dans une période donnée."""
         return sum(1 for i in self._incidents if depuis <= i.date_creation <= jusqua)
+
+    def depasse_seuil_incidents(self, seuil: int, periode_jours: int = 30) -> bool:
+        """BONUS : indique si l'équipement dépasse un seuil d'incidents sur une période glissante.
+
+        Args:
+            seuil: nombre d'incidents au-delà duquel une alerte doit être levée.
+            periode_jours: taille de la fenêtre glissante en jours (30 par défaut).
+
+        Returns:
+            True si le nombre d'incidents déclarés sur la période dépasse le seuil.
+        """
+        if seuil < 0:
+            raise ValidationDonneesError("seuil", seuil, "doit être positif ou nul.")
+        maintenant = datetime.now()
+        nb_incidents = self.nombre_incidents_periode(maintenant - timedelta(days=periode_jours), maintenant)
+        depassement = nb_incidents > seuil
+        if depassement:
+            logger.warning(
+                "ALERTE seuil dépassé sur %s : %d incident(s) sur les %d derniers jours (seuil=%d)",
+                self.nom, nb_incidents, periode_jours, seuil,
+            )
+        return depassement
 
     # ---- Sérialisation ----
     def to_dict(self) -> dict:

@@ -4,6 +4,7 @@ Classe Parc : point d'entrée métier regroupant tous les sites de l'entreprise.
 
 from __future__ import annotations
 import logging
+from datetime import datetime, timedelta
 from typing import List
 
 from models.site import Site
@@ -38,6 +39,33 @@ class Parc:
     def rapport_global(self) -> list[dict]:
         """Rapport d'état du parc, site par site."""
         return [site.rapport_etat() for site in self._sites]
+
+    def alertes_seuil_incidents(self, seuil: int, periode_jours: int = 30) -> list[dict]:
+        """BONUS : liste tous les équipements du parc dépassant le seuil d'incidents.
+
+        Args:
+            seuil: nombre d'incidents au-delà duquel une alerte est levée.
+            periode_jours: fenêtre glissante en jours.
+
+        Returns:
+            Une liste de dicts {site, equipement, ip, nb_incidents} pour chaque
+            équipement en alerte.
+        """
+        alertes = []
+        for site in self._sites:
+            for equipement in site.equipements:
+                if equipement.depasse_seuil_incidents(seuil, periode_jours):
+                    maintenant = datetime.now()
+                    nb = equipement.nombre_incidents_periode(
+                        maintenant - timedelta(days=periode_jours), maintenant
+                    )
+                    alertes.append({
+                        "site": site.nom,
+                        "equipement": equipement.nom,
+                        "ip": equipement.ip,
+                        "nb_incidents": nb,
+                    })
+        return alertes
 
     def to_dict(self) -> dict:
         return {

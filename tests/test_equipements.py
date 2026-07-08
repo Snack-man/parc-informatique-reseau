@@ -6,7 +6,7 @@ from models.routeur import Routeur
 from models.switch import Switch
 from models.site import Site
 from models.enums import EtatEquipement, SeveriteIncident
-from exceptions import ValidationDonneesError, EtatInvalideError, EquipementIntrouvableError
+from exceptions import ValidationDonneesError, EtatInvalideError, EquipementIntrouvableError, IncidentInvalideError
 
 
 class TestRouteur(unittest.TestCase):
@@ -46,8 +46,30 @@ class TestIncidentsEtEtats(unittest.TestCase):
     def test_resolution_incident_repasse_actif(self):
         switch = Switch("switch-test", "192.168.1.2", nb_ports=24)
         incident = switch.declarer_incident("Port en erreur", SeveriteIncident.MINEURE)
+        switch.prendre_en_charge_incident(incident.identifiant)
         switch.resoudre_incident(incident.identifiant)
         self.assertEqual(switch.etat, EtatEquipement.ACTIF)
+
+    def test_resolution_sans_prise_en_charge_leve_exception(self):
+        switch = Switch("switch-test", "192.168.1.2", nb_ports=24)
+        incident = switch.declarer_incident("Port en erreur", SeveriteIncident.MINEURE)
+        with self.assertRaises(IncidentInvalideError):
+            switch.resoudre_incident(incident.identifiant)
+
+    def test_cycle_complet_ouvert_en_cours_resolu(self):
+        switch = Switch("switch-test", "192.168.1.2", nb_ports=24)
+        incident = switch.declarer_incident("Port en erreur", SeveriteIncident.MINEURE)
+        self.assertEqual(incident.statut.value, "OUVERT")
+        switch.prendre_en_charge_incident(incident.identifiant)
+        self.assertEqual(incident.statut.value, "EN_COURS")
+        switch.resoudre_incident(incident.identifiant)
+        self.assertEqual(incident.statut.value, "RESOLU")
+
+    def test_depassement_seuil_incidents(self):
+        switch = Switch("switch-test", "192.168.1.2", nb_ports=24)
+        switch.declarer_incident("Incident 1", SeveriteIncident.MINEURE)
+        self.assertTrue(switch.depasse_seuil_incidents(seuil=0, periode_jours=30))
+        self.assertFalse(switch.depasse_seuil_incidents(seuil=5, periode_jours=30))
 
 
 class TestSite(unittest.TestCase):

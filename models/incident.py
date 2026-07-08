@@ -23,12 +23,28 @@ class Incident:
         self.severite: SeveriteIncident = severite
         self.statut: StatutIncident = StatutIncident.OUVERT
         self.date_creation: datetime = datetime.now()
+        self.date_prise_en_charge: datetime | None = None
         self.date_resolution: datetime | None = None
 
+    def prendre_en_charge(self) -> None:
+        """Fait passer l'incident de OUVERT à EN_COURS (début de traitement)."""
+        if self.statut != StatutIncident.OUVERT:
+            raise IncidentInvalideError(
+                f"L'incident {self.identifiant} ne peut être pris en charge que s'il est OUVERT "
+                f"(statut actuel : {self.statut.value})."
+            )
+        self.statut = StatutIncident.EN_COURS
+        self.date_prise_en_charge = datetime.now()
+
     def resoudre(self) -> None:
-        """Marque l'incident comme résolu."""
+        """Marque l'incident comme résolu. L'incident doit avoir été pris en charge au préalable."""
         if self.statut == StatutIncident.RESOLU:
             raise IncidentInvalideError(f"L'incident {self.identifiant} est déjà résolu.")
+        if self.statut == StatutIncident.OUVERT:
+            raise IncidentInvalideError(
+                f"L'incident {self.identifiant} doit d'abord être pris en charge "
+                f"(prendre_en_charge()) avant d'être résolu."
+            )
         self.statut = StatutIncident.RESOLU
         self.date_resolution = datetime.now()
 
@@ -50,6 +66,7 @@ class Incident:
             "severite": self.severite.value,
             "statut": self.statut.value,
             "date_creation": self.date_creation.isoformat(),
+            "date_prise_en_charge": self.date_prise_en_charge.isoformat() if self.date_prise_en_charge else None,
             "date_resolution": self.date_resolution.isoformat() if self.date_resolution else None,
         }
 

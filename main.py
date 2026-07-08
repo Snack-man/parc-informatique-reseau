@@ -53,16 +53,20 @@ def construire_parc_demo() -> Parc:
 
 
 def demo_incidents(parc: Parc) -> None:
-    """Déclare quelques incidents et en résout certains, pour peupler l'historique."""
+    """Déclare quelques incidents et illustre le cycle complet : création, prise en charge, résolution."""
     routeur_siege = parc.get_site("Siege").get_equipement("10.0.0.1")
     incident_1 = routeur_siege.declarer_incident("Perte de connectivité WAN intermittente", SeveriteIncident.MAJEURE)
+    routeur_siege.prendre_en_charge_incident(incident_1.identifiant)
     routeur_siege.resoudre_incident(incident_1.identifiant)
 
     switch_annexe = parc.get_site("Annexe").get_equipement("10.0.1.2")
-    switch_annexe.declarer_incident("Port 12 en erreur (CRC)", SeveriteIncident.MINEURE)
+    incident_2 = switch_annexe.declarer_incident("Port 12 en erreur (CRC)", SeveriteIncident.MINEURE)
+    switch_annexe.prendre_en_charge_incident(incident_2.identifiant)
+    # Incident volontairement laissé EN_COURS (non résolu) pour illustrer un cas réel.
 
     firewall_siege = parc.get_site("Siege").get_equipement("10.0.0.3")
     firewall_siege.declarer_incident("Tentative d'intrusion détectée", SeveriteIncident.CRITIQUE)
+    # Incident volontairement laissé OUVERT (non pris en charge).
 
 
 def afficher_rapport(parc: Parc) -> None:
@@ -113,6 +117,17 @@ def main() -> None:
         print("4. Top équipements par nombre d'incidents :")
         for ligne in bdd.equipements_avec_plus_incidents():
             print(f"   - {dict(ligne)}")
+
+        # 5. BONUS : alerte automatique si un équipement dépasse un seuil d'incidents
+        print("\n=== BONUS : alertes de seuil d'incidents (seuil=0 incident sur 30 jours) ===")
+        # Seuil volontairement bas pour la démo, afin de voir apparaître des alertes.
+        alertes = parc.alertes_seuil_incidents(seuil=0, periode_jours=30)
+        if alertes:
+            for alerte in alertes:
+                print(f"   ⚠️  {alerte['equipement']} ({alerte['ip']}, site {alerte['site']}) : "
+                      f"{alerte['nb_incidents']} incident(s) sur 30 jours")
+        else:
+            print("   Aucun équipement ne dépasse le seuil.")
 
     except ParcInformatiqueError as erreur_metier:
         logger.error("Erreur métier : %s", erreur_metier)

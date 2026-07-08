@@ -13,12 +13,15 @@ ainsi que l'historique des incidents techniques rencontrés sur chaque
 
 Fonctionnalités principales :
 - Gestion de sites et d'équipements réseau hétérogènes (héritage + polymorphisme).
-- Déclaration et résolution d'incidents techniques par équipement.
+- Déclaration, **prise en charge** et résolution d'incidents techniques par
+  équipement (cycle complet OUVERT → EN_COURS → RESOLU).
 - Génération de rapports d'état du parc (par site, équipements en panne/actifs).
 - Export/import complet de l'état du parc au format JSON.
 - Export des incidents au format CSV (avec filtrage par période).
 - Persistance en base SQLite avec requêtes métier (historique, pannes, durée
   moyenne de résolution, classement des équipements les plus impactés).
+- **Bonus** : alerte automatique si un équipement dépasse un seuil
+  d'incidents sur une période glissante donnée.
 
 ## Structure du projet
 
