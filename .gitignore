@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Environnements virtuels
+venv/
+env/
+.venv/
+
+# Fichiers générés par l'exécution du projet
+data/
+exports/
+logs/
+
+# Base de données locale
+*.db
+*.sqlite3
+
+# Éditeurs / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

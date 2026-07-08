@@ -1,0 +1,4 @@
+# Le projet repose uniquement sur la bibliothèque standard de Python
+# (sqlite3, json, csv, logging, enum, abc, dataclasses, uuid, pathlib).
+# Dépendances optionnelles pour le développement / les tests :
+# pytest>=8.0
