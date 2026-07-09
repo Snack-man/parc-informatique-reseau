@@ -2,7 +2,7 @@
 
 ## Membres du groupe
 - Rikpossou Kouassi Henoch — @Snack-man
-- Dayel Sow — @pseudo_github_2
+- Dayel Sow — @dayelsow
 
 ## Répartition du travail
 
